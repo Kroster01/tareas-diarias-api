@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { RegisterUserDto } from './dto/register-user.dto';
@@ -118,23 +118,94 @@ export class UserService {
     return await this.sendPostRequest(url, payload);
   }
 
+  /*
   create(createUserDto: CreateUserDto) {
     return 'This action adds a new user';
   }
+  */
 
-  findAll() {
-    return `This action returns all user`;
+
+  async findAll() {
+    const result = await firebaseAdmin.auth().listUsers(1000);
+
+    return result.users.map(user => ({
+      uid: user.uid,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      displayName: user.displayName,
+      disabled: user.disabled,
+      creationTime: user.metadata.creationTime,
+      lastSignInTime: user.metadata.lastSignInTime,
+    }));
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
+  /*
+  TODO: retorna lo que estan en la Fire Store
+   async findAll(): Promise<any[]> {
+     const usersSnapshot = await firebaseAdmin.firestore().collection('users').get();
+     const users = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+     return users;
+   }
+   */
+
+  async findOne(uid: string) {
+    try {
+      const user = await firebaseAdmin.auth().getUser(uid);
+
+      return {
+        uid: user.uid,
+        email: user.email,
+        emailVerified: user.emailVerified,
+        displayName: user.displayName,
+        disabled: user.disabled,
+        providerData: user.providerData,
+        metadata: {
+          creationTime: user.metadata.creationTime,
+          lastSignInTime: user.metadata.lastSignInTime,
+        },
+      };
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        throw new NotFoundException('Usuario no encontrado');
+      }
+      throw error;
+    }
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async update(uid: string, updateUserDto: UpdateUserDto) {
+    try {
+      const updatedUser = await firebaseAdmin.auth().updateUser(uid, {
+        email: updateUserDto.email,
+        displayName: updateUserDto.displayName,
+        disabled: updateUserDto.disabled,
+      });
+
+      return {
+        uid: updatedUser.uid,
+        email: updatedUser.email,
+        displayName: updatedUser.displayName,
+        disabled: updatedUser.disabled,
+      };
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        throw new NotFoundException('Usuario no encontrado');
+      }
+      throw error;
+    }
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  async remove(uid: string) {
+    try {
+      await firebaseAdmin.auth().deleteUser(uid);
+      return {
+        message: 'Usuario eliminado correctamente',
+        uid,
+      };
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        throw new NotFoundException('Usuario no encontrado');
+      }
+      throw error;
+    }
   }
 }

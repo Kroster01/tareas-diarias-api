@@ -9,6 +9,7 @@ import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('user')
 export class UserController {
+
   constructor(private readonly userService: UserService) { }
 
   @Post('register')
@@ -28,10 +29,12 @@ export class UserController {
     return this.userService.refreshAuthToken(refreshToken);
   }
 
+  /*
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
     return this.userService.create(createUserDto);
   }
+  */
 
   @Get()
   @UseGuards(AuthGuard)
@@ -40,18 +43,25 @@ export class UserController {
     return this.userService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.userService.findOne(+id);
+  @Get(':uid')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  findOne(@Param('uid') uid: string) {
+    return this.userService.findOne(uid);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(+id, updateUserDto);
+  @Patch(':uid')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  update(@Param('uid') uid: string, @Body() updateUserDto: UpdateUserDto) {
+    return this.userService.update(uid, updateUserDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.userService.remove(+id);
+  @Delete(':uid')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  remove(@Param('uid') uid: string) {
+    return this.userService.remove(uid);
   }
+
 }
