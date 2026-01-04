@@ -1,11 +1,32 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, ValidationPipe, UsePipes, UseGuards, Query } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
+import { LoginDto } from './dto/login.dto';
+import { AuthGuard } from 'src/guards/auth.guard';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('user')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(private readonly userService: UserService) { }
+
+  @Post('register')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  registerUser(@Body() registerUserDTo: RegisterUserDto) {
+    return this.userService.registerUser(registerUserDTo);
+  }
+
+  @Post('login')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  login(@Body() loginDto: LoginDto) {
+    return this.userService.loginUser(loginDto);
+  }
+
+  @Post('refresh-auth')
+  refreshAuth(@Query('refreshToken') refreshToken: string) {
+    return this.userService.refreshAuthToken(refreshToken);
+  }
 
   @Post()
   create(@Body() createUserDto: CreateUserDto) {
@@ -13,6 +34,8 @@ export class UserController {
   }
 
   @Get()
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
   findAll() {
     return this.userService.findAll();
   }

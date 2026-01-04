@@ -1,6 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as firebaseAdmin from 'firebase-admin';
+import * as fs from 'fs';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,6 +17,19 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
+
+  //firebase ;
+  const firebaseKeyFilePath = './back-task-52fe7-firebase-adminsdk-fbsvc-34d28b1bd9.json';
+  const firebaseServiceAccount /*: ServiceAccount*/ = JSON.parse(
+    fs.readFileSync(firebaseKeyFilePath).toString(),
+  );
+  if (firebaseAdmin.apps.length === 0) {
+    console.log('Initialize Firebase Application.');
+    firebaseAdmin.initializeApp({
+      credential: firebaseAdmin.credential.cert(firebaseServiceAccount),
+    });
+  }
+
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
