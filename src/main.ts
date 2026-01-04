@@ -19,7 +19,7 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
 
   //firebase ;
-  const firebaseKeyFilePath = './back-task-52fe7-firebase-adminsdk-fbsvc-34d28b1bd9.json';
+  const firebaseKeyFilePath = './arvhivo-back-task.json';
   const firebaseServiceAccount /*: ServiceAccount*/ = JSON.parse(
     fs.readFileSync(firebaseKeyFilePath).toString(),
   );
